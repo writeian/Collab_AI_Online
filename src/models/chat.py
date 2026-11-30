@@ -14,6 +14,10 @@ from src.app import db
 from typing import Optional, List
 
 
+# Allowed values for Chat.collab_setting (in-person / online collaboration toggle).
+COLLAB_SETTINGS = ("off", "in_person", "online")
+
+
 class Chat(db.Model):
     """A conversation within a room that can be accessed by all room members."""
     
@@ -36,6 +40,11 @@ class Chat(db.Model):
         default="explore",
         nullable=False,
     )
+    # Where the group is working, shared by everyone in the chat:
+    # "off" (default; today's AI behavior), "in_person" or "online".
+    # Nullable so the boot-time column reconciler can add it to existing rows;
+    # NULL is treated as "off" (see collab_setting_value).
+    collab_setting = db.Column(db.String(16), default="off", nullable=True)
 
     # Relationships
     messages = db.relationship(
@@ -50,6 +59,12 @@ class Chat(db.Model):
     creator = db.relationship(
         "User", backref="created_chats", foreign_keys=[created_by]
     )
+
+    @property
+    def collab_setting_value(self) -> str:
+        """The collaboration setting with NULL / unknown values read as "off"."""
+        value = (self.collab_setting or "off").strip().lower()
+        return value if value in COLLAB_SETTINGS else "off"
 
     def __repr__(self) -> str:
         return f"<Chat {self.id} {self.title!r}>"

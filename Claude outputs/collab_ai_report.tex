@@ -1,0 +1,292 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[authoryear,round]{natbib}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{AI and Collaborative Learning: In-Person vs Online In Undergraduate Level.}
+\author{Archimedes}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------------------
+\section*{Summary}
+
+From many academic papers I read on students learning collaboratively with AI,
+the advantages greatly outnumber the disadvantages but CollabAI's AI supports
+collaboration only reactively, and only part of that rests on research. Group
+learning itself is strongly supported (undergraduate meta-analysis: achievement
+$d = 0.51$), and the AI's weaving resembles agent designs that have been tested,
+but the app's own features are unevaluated and research on AI in student groups
+is still early. In-person and online groups need different things from an AI
+which are structure and a shared record when students sit together, social glue
+when they are apart. This report recommends an In person / Online / Mixed
+setting chosen by students, with an instructor default, rather than detecting
+location, and a one-class pilot before rollout.
+
+% ---------------------------------------------------------------------------
+\section{What the app does today}
+
+AI Collab Online encourages collaboration in three ways, and the AI only acts
+collaboratively once several students are already posting. Findings come from
+reading the code in \path{src/utils/openai_utils.py}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} L L}
+\toprule
+\textbf{Mechanism} & \textbf{What it does} & \textbf{When it applies} \\
+\midrule
+Speaker labels & Every student message reaches the AI as \texttt{Name: message}, so it can tell people apart & Always \\
+Weaving & AI addresses the group: acknowledges, summarizes each person's point by name, contrasts views without faking consensus, ends with one shared follow-up question & 2+ distinct students in the recent messages; off in pin-seeded chats by default; a student can opt out (``just for me'') \\
+Single-student guard & AI avoids group framing (``you all'') when only one student is present & 1 student in the recent messages \\
+Collaborative template steps & Steps such as Study Group's peer-learning step, Writing Workshop's peer feedback, and Creative Studio's collaborative projects carry collaboration-focused prompts & Only during those steps \\
+Shared pins & Students pin messages; a new chat can be seeded from the group's pins as a frozen snapshot & When students use pins \\
+Cross-chat notes & Milestone notes and welcome messages carry earlier chats' progress into new chats & Automatic at milestones \\
+Presence and busy rooms & Shows who is active; above 5 active people, replies default to Short & When presence is reported \\
+\bottomrule
+\end{tabularx}
+\caption{Collaboration mechanisms in AI Collab Online.}
+\end{table}
+
+What it does not do: invite quiet members in, prompt students to answer each
+other, track how evenly people contribute (based on what I've read these are
+the major factors that makes AI collaborative learning advantageous), or adapt
+to whether students are in the same room or apart. The app has no notion of
+in-person versus online.
+
+% ---------------------------------------------------------------------------
+\section{Is it backed by research?}
+
+Partly. Group learning itself is well supported, and the app's weaving
+resembles agent designs that research has tested, but none of the app's
+specific behaviors has been evaluated, and the AI-in-groups evidence is still
+small and early.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.3cm} L >{\raggedright\arraybackslash}p{2.3cm}}
+\toprule
+\textbf{App behavior} & \textbf{Closest research} & \textbf{What it found} & \textbf{Strength} \\
+\midrule
+Rooms built around small-group work & \citet{springer1999}, meta-analysis of undergraduate STEM small-group learning & Achievement $d = 0.51$ (3,472 students), persistence $d = 0.46$, attitudes $d = 0.55$ & Strong, but predates AI \\
+Weaving: AI summarizes peers by name and asks a shared question & \citet{tegos2014}, MentorChat agent triggering ``academically productive talk'' in student groups & Agent prompts that pointed students at each other's positions increased explicit reasoning more than generic prompts; 30 students & Promising, small pilot \\
+Collaborative template steps (structured roles and phases) & Collaboration scripts research, e.g.\ \citet{vogel2017} & Compared with unstructured online group work, scripts had a small effect on subject knowledge ($d = 0.20$) and a large effect on collaboration skills ($d = 0.95$); 2,825 participants & Established in CSCL research \\
+Using an LLM as a group participant & \citet{an2024}; \citet{anderson2025} & Prompt-only LLM agents lost continuity and sometimes answered the wrong student; one study (145 participants, aged 12--17) saw less social loafing with an LLM jigsaw partner; authors warn AI can reinforce poor group dynamics and that students may take AI answers as fact & Early, mostly prototypes and younger learners \\
+\bottomrule
+\end{tabularx}
+\caption{Research behind the app's collaboration features.}
+\end{table}
+
+What the evidence suggests the app is missing:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Drawing quiet members in.} \citeauthor{an2024}'s agent detected
+        inactive students after about a minute of silence and invited them in.
+        The app does nothing similar.
+  \item \textbf{Pointing students at each other, not at the AI.}
+        \citeauthor{tegos2014}'s stronger condition directed students to engage
+        with a peer's argument; the app's weaving mostly has the AI summarize.
+  \item \textbf{Evaluation - (I need the responses from the surveys to add here)}.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Online vs in-person collaborative learning}
+
+For college students, online collaboration is not worse on learning outcomes,
+but it works differently because in person the conversation happens out loud
+and the chat is secondary, while online the chat is the conversation, so the AI
+carries more of the social work. (I was also wondering if the students would
+communicate among themselves when the AI knows they're together and therefore
+changes its responses)
+
+On outcomes, the comparisons are reassuring. \citet{means2013}, 50 effects from
+45 studies, found online learners did modestly better than face-to-face, but
+only blended courses were significantly better, and those also added time and
+interaction. \citet{topping2023} reviewed 17 studies directly comparing online
+and face-to-face peer learning in higher education and found online slightly
+better on cognitive outcomes (small to moderate effect), with socio-emotional
+effects more complex and rarely followed up.
+
+The Community of Inquiry framework \citep{coi} explains the difference: online
+learning works when three ``presences'' are visible --- social (people come
+across as real), cognitive (meaning is built through discussion) and teaching
+(someone designs and facilitates). In person, much of social presence comes for
+free; online it has to be built.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} L L}
+\toprule
+ & \textbf{In person (same room)} & \textbf{Online (dispersed)} \\
+\midrule
+Where the discussion happens & Out loud; the chat holds summaries and decisions & In the chat itself \\
+Strengths & Immediate back-and-forth, tone and body language, quick repair of misunderstandings & Time to think before replying, less social pressure, a written record to revisit, flexible timing \\
+Common problems & Louder voices dominate, rushed exchanges, ideas never written down & Little sense of each other, delays, people drift or go quiet unnoticed \\
+What an AI facilitator should add & Structure and a shared record: roles, timers, capturing conclusions; stay out of the talk & Social glue: weaving names, inviting quiet members, turn-taking, recaps for late joiners \\
+Main AI risk & Students talk to the screen instead of each other & Students treat the AI as the expert and stop building on peers \\
+\bottomrule
+\end{tabularx}
+\caption{In-person and online collaboration compared.}
+\end{table}
+
+The in-person and online rows on strengths and problems summarize
+\citeauthor{topping2023}'s review; the AI rows are this report's
+interpretation, drawing on the agent studies above, and have not been tested
+with this app.
+
+% ---------------------------------------------------------------------------
+\section{How the app could change with a mode toggle}
+
+A three-way setting --- \textbf{In person}, \textbf{Online}, \textbf{Mixed} ---
+would let the AI switch between staying in the background and actively holding
+the group together. It plugs into the existing weaving code, which already adds
+a collaboration instruction to every AI prompt.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} L L L}
+\toprule
+ & \textbf{In person} & \textbf{Online} & \textbf{Mixed (some together, some remote)} \\
+\midrule
+AI's role & Organizer and note-taker & Facilitator and connector & Bridge between the two groups \\
+Reply length & Short by default & Normal & Normal \\
+Weaving by name & Light: the group already hears each other & Full: summarize each person's point & Full, making sure remote voices are included \\
+Prompts to the group & ``Discuss this out loud for 3 minutes, then one person posts your answer''; suggest roles (explainer, skeptic, scribe) & Invite quiet members by name; ask a student to respond to a peer before the AI answers & Ask the in-room group to post its conclusions so remote members can respond \\
+Recaps & End-of-session summary of decisions & Recaps for anyone who joins late & Regular recaps so both groups stay aligned \\
+\bottomrule
+\end{tabularx}
+\caption{Proposed AI behavior in each mode.}
+\end{table}
+
+Two behaviors would help in every mode and address gaps from the research
+section: inviting quiet members in, and redirecting students to each other's
+ideas before the AI gives its own answer.
+
+% ---------------------------------------------------------------------------
+\section{What building it would entail}
+
+The simplest reliable version --- students choose the mode, instructors set a
+default --- is a modest change across four parts of the app, plus a decision
+about research approval.
+
+\subsection*{How the app learns the mode}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L L >{\raggedright\arraybackslash}p{3.2cm}}
+\toprule
+\textbf{Option} & \textbf{Reliability} & \textbf{Privacy} \\
+\midrule
+Students choose it in the chat (like the Tone \& Length control) & High & Nothing tracked \\
+Instructor sets a room default (``this class meets in person'') & High for scheduled classes & Nothing tracked \\
+Guess from IP address & Low: campus Wi-Fi, VPNs and phone data mislead; Railway's proxy currently hides real IPs & Network data collected \\
+Browser location (GPS) & Low indoors; students can refuse & Invasive \\
+\bottomrule
+\end{tabularx}
+\caption{Ways the app could learn whether students are together.}
+\end{table}
+
+\subsection*{Steps}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Database:} add a mode field to chats (and a default on rooms),
+        with an Alembic migration for production.
+  \item \textbf{Interface:} a mode control in the chat sidebar and a
+        room-settings default, copying the Tone \& Length pattern; an endpoint
+        to save it.
+  \item \textbf{AI prompt:} pass the mode into prompt building in
+        \texttt{openai\_utils.py} and choose the matching collaboration
+        instruction (see the previous section).
+  \item \textbf{Tests:} each mode produces the right instruction; existing
+        chats keep today's behavior.
+  \item \textbf{Pilot:} try it with one class before rolling out, and collect
+        student and instructor feedback.
+\end{enumerate}
+
+\subsection*{Research and IRB}
+
+If the app is part of a study, recording each chat's mode would let the team
+compare in-person and online groups. Storing that data, or anything about
+location, likely needs IRB review and student consent. A student-chosen setting
+with no location tracking keeps that review simple.
+
+% ---------------------------------------------------------------------------
+\begin{thebibliography}{9}
+
+\bibitem[An et~al.(2024)]{an2024}
+An, S., Li, Y., Yang, Y., Ma, Y., Cheng, G., \& Xu, G. (2024).
+Developing an LLM-empowered agent to enhance student collaborative learning
+through group discussion. In \emph{Proceedings of the 32nd International
+Conference on Computers in Education (ICCE 2024)}.
+\url{https://library.apsce.net/index.php/ICCE/article/view/4953}
+
+\bibitem[Anderson et~al.(2025)]{anderson2025}
+Anderson, E., Lin, G.~C., et al. (2025).
+Exploring GenAI technologies within collaborative learning.
+In \emph{Proceedings of CSCL 2025} (pp.~499--506). International Society of the
+Learning Sciences.
+\url{https://education.mit.edu/wp-content/uploads/2024/10/Anderson-et-al.-2025-Exploring-GenAI-Technologies-within-Collaborative-Learning.pdf}
+
+\bibitem[Garrison et~al.(2000)]{coi}
+Garrison, D.~R., Anderson, T., \& Archer, W. (2000).
+The Community of Inquiry: About the framework.
+\url{https://www.thecommunityofinquiry.org/coi}
+
+\bibitem[Means et~al.(2013)]{means2013}
+Means, B., Toyama, Y., Murphy, R., \& Baki, M. (2013).
+The effectiveness of online and blended learning: A meta-analysis of the
+empirical literature. \emph{Teachers College Record, 115}(3).
+\url{https://www.sri.com/wp-content/uploads/2021/12/effectiveness_of_online_and_blended_learning.pdf}
+
+\bibitem[Springer et~al.(1999)]{springer1999}
+Springer, L., Stanne, M.~E., \& Donovan, S.~S. (1999).
+Effects of small-group learning on undergraduates in science, mathematics,
+engineering, and technology: A meta-analysis. \emph{Review of Educational
+Research, 69}(1), 21--51.
+\url{https://www2.math.upenn.edu/~pemantle/active-papers/springer-stanne-donovan.pdf}
+
+\bibitem[Tegos et~al.(2014)]{tegos2014}
+Tegos, S., Demetriadis, S., \& Tsiatsos, T. (2014).
+A configurable conversational agent to trigger students' productive dialogue:
+A pilot study in the CALL domain. \emph{International Journal of Artificial
+Intelligence in Education, 24}, 62--91.
+\url{https://link.springer.com/content/pdf/10.1007/s40593-013-0007-3.pdf}
+
+\bibitem[Topping(2023)]{topping2023}
+Topping, K.~J. (2023).
+Advantages and disadvantages of online and face-to-face peer learning in higher
+education: A review. \emph{Education Sciences, 13}(4), 326.
+\url{https://www.mdpi.com/2227-7102/13/4/326}
+
+\bibitem[Vogel et~al.(2017)]{vogel2017}
+Vogel, F., Wecker, C., Kollar, I., \& Fischer, F. (2017).
+Socio-cognitive scaffolding with computer-supported collaboration scripts: A
+meta-analysis. \emph{Educational Psychology Review, 29}(3), 477--511.
+\url{https://link.springer.com/article/10.1007/s10648-016-9361-7}
+
+\end{thebibliography}
+
+\noindent\textit{App behavior: AI Collab Online source code
+(\texttt{\upshape src/utils/openai\_utils.py}, room templates, presence code), reviewed
+November 2026.}
+
+\end{document}
