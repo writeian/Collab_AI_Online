@@ -372,6 +372,7 @@
                     <span class="text-xs text-muted-foreground summary-meta">
                         Tone: <span id="tone-summary">Not set</span> · 
                         Length: <span id="length-summary">Medium</span> · 
+                        Group: <span id="group-summary">{{ {'in_person': 'In person', 'online': 'Online'}.get(chat.collab_setting_value, 'Not set') }}</span> · 
                         Progress: <span id="progress-summary">Not assessed</span>
                     </span>
                 </span>
@@ -424,6 +425,104 @@
                     
                     <!-- 4. Tone & Length Card (injected via base.html) -->
                     <div id="tone-critique-mount"></div>
+                    <!-- 4b. Group Setting Card: in person / online (shared by everyone in this chat) -->
+                    {% set collab_value = chat.collab_setting_value %}
+                    <section class="tool-card" id="collab-setting-card"
+                             data-chat-id="{{ chat.id }}" data-collab-setting="{{ collab_value }}">
+                        <div class="tool-card__header">
+                            <div class="tool-card__title">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                                Where is your group?
+                            </div>
+                            <button type="button" class="tool-card__chevron" aria-expanded="false" aria-controls="collab-setting-body" onclick="toggleToolCard(this, 'collab-setting-body')">
+                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div class="tool-card__body" id="collab-setting-body" hidden>
+                            <p class="text-xs text-muted-foreground mb-2">Tells the AI how your group is working. Shared with everyone in this chat.</p>
+                            <div class="flex flex-col gap-2" role="group" aria-label="Where is your group?">
+                                <button type="button" class="w-full text-left rounded-md border-2 px-2 py-1.5 text-[11px] font-medium bg-background shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 collab-setting-btn" data-collab="in_person" aria-pressed="{{ 'true' if collab_value == 'in_person' else 'false' }}">
+                                    In person
+                                    <span class="block font-normal text-muted-foreground">Together in the same room. The AI stays brief and sends you back to each other.</span>
+                                </button>
+                                <button type="button" class="w-full text-left rounded-md border-2 px-2 py-1.5 text-[11px] font-medium bg-background shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 collab-setting-btn" data-collab="online" aria-pressed="{{ 'true' if collab_value == 'online' else 'false' }}">
+                                    Online
+                                    <span class="block font-normal text-muted-foreground">In different places. The AI connects everyone's ideas and keeps people involved.</span>
+                                </button>
+                                <button type="button" class="w-full text-left rounded-md border-2 px-2 py-1.5 text-[11px] font-medium bg-background shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 collab-setting-btn" data-collab="off" aria-pressed="{{ 'true' if collab_value == 'off' else 'false' }}">
+                                    Not set
+                                    <span class="block font-normal text-muted-foreground">The AI behaves as usual.</span>
+                                </button>
+                            </div>
+                            <p id="collab-setting-status" class="text-[11px] text-muted-foreground mt-2" role="status" aria-live="polite"></p>
+                        </div>
+                    </section>
+                    <script>
+                    (function () {
+                        const card = document.getElementById('collab-setting-card');
+                        if (!card) return;
+                        const chatId = card.dataset.chatId;
+                        const statusEl = document.getElementById('collab-setting-status');
+                        const summaryEl = document.getElementById('group-summary');
+                        const buttons = card.querySelectorAll('.collab-setting-btn');
+                        const LABELS = { in_person: 'In person', online: 'Online', off: 'Not set' };
+                        const ON = ['border-blue-600', 'bg-blue-100', 'text-blue-900', 'dark:border-blue-400', 'dark:bg-blue-950/55', 'dark:text-blue-100'];
+                        let current = card.dataset.collabSetting || 'off';
+
+                        function csrf() {
+                            return document.querySelector('meta[name="csrf-token"]')?.content
+                                || document.cookie.match(/csrf_token=([^;]+)/)?.[1]?.replace(/^"(.*)"$/, '$1') || '';
+                        }
+                        function render(value) {
+                            current = value;
+                            buttons.forEach(function (b) {
+                                const on = b.dataset.collab === value;
+                                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                                ON.forEach(function (c) { b.classList.toggle(c, on); });
+                                b.classList.toggle('border-border', !on);
+                            });
+                            if (summaryEl) summaryEl.textContent = LABELS[value] || 'Not set';
+                        }
+                        async function save(value) {
+                            const previous = current;
+                            render(value);
+                            statusEl.textContent = 'Saving…';
+                            try {
+                                const res = await fetch('/chat/' + chatId + '/collab-setting', {
+                                    method: 'POST',
+                                    credentials: 'same-origin',
+                                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+                                    body: JSON.stringify({ collab_setting: value })
+                                });
+                                const data = await res.json().catch(function () { return {}; });
+                                if (!res.ok || !data.success) throw new Error(data.error || ('HTTP ' + res.status));
+                                statusEl.textContent = value === 'off'
+                                    ? 'Saved. The AI behaves as usual.'
+                                    : 'Saved: ' + LABELS[value] + '. Applies to the next AI reply for everyone here.';
+                            } catch (e) {
+                                render(previous);
+                                statusEl.textContent = 'Could not save. Please try again.';
+                            }
+                        }
+                        // Someone else in the chat may change it: re-check when the tab regains focus and every 30s.
+                        async function refresh() {
+                            if (document.hidden) return;
+                            try {
+                                const res = await fetch('/chat/' + chatId + '/collab-setting', { credentials: 'same-origin' });
+                                const data = await res.json();
+                                if (data && data.success && data.collab_setting !== current) render(data.collab_setting);
+                            } catch (e) { /* ignore; try again later */ }
+                        }
+                        buttons.forEach(function (b) {
+                            b.addEventListener('click', function () {
+                                if (b.dataset.collab !== current) save(b.dataset.collab);
+                            });
+                        });
+                        document.addEventListener('visibilitychange', refresh);
+                        setInterval(refresh, 30000);
+                        render(current);
+                    })();
+                    </script>
                     <!-- 5. Library Tool Card -->
                     <section class="tool-card" id="library-card">
                         <div class="tool-card__header">

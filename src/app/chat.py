@@ -885,6 +885,45 @@ def chat_presence_ping(chat_id: int) -> Any:
     return jsonify({"success": True})
 
 
+@chat.route("/<int:chat_id>/collab-setting", methods=["GET", "POST"])
+@limiter.limit("60 per minute")
+@require_chat_access
+def chat_collab_setting(chat_id: int) -> Any:
+    """Read or change where the group is working: off / in_person / online.
+
+    Shared by everyone in the chat (stored on the chat), so any room member
+    who changes it changes it for the whole group.
+    """
+    from src.models.chat import COLLAB_SETTINGS
+
+    chat_obj = Chat.query.get_or_404(chat_id)
+    if request.method == "GET":
+        return jsonify({"success": True, "collab_setting": chat_obj.collab_setting_value})
+
+    user = get_current_user()
+    if not user:
+        return jsonify({"success": False, "error": "Not authenticated"}), 401
+    room = Room.query.get(chat_obj.room_id)
+    if not room or not is_room_member(user, room):
+        return jsonify({"success": False, "error": "Not a room member"}), 403
+
+    payload = request.get_json(silent=True) or {}
+    value = str(payload.get("collab_setting") or "").strip().lower()
+    if value not in COLLAB_SETTINGS:
+        return jsonify(
+            {"success": False, "error": f"collab_setting must be one of {list(COLLAB_SETTINGS)}"}
+        ), 400
+
+    chat_obj.collab_setting = value
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("collab_setting save failed for chat %s", chat_id)
+        return jsonify({"success": False, "error": "Could not save the setting"}), 500
+    return jsonify({"success": True, "collab_setting": value})
+
+
 @chat.route("/<int:chat_id>/ai-stream", methods=["GET"])
 @require_chat_access
 @limiter.limit("60 per minute")

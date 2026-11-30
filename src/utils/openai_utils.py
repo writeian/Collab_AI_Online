@@ -998,6 +998,56 @@ def _collaboration_system_addon(
     )
 
 
+# In-person / online setting chosen by the group (chat.collab_setting).
+# Research basis (see the "AI and Collaborative Learning" report): agents should
+# intervene sparingly and leave the floor to students (Adamson et al. 2013),
+# use talk moves that point students at each other's ideas (Dyke et al. 2013),
+# suggest roles/structure (collaboration scripts; Vogel et al. 2017), support the
+# group's own planning and reflection without replacing it (Jarvela et al. 2023),
+# and avoid wrongly singling out "quiet" members (Do et al. 2023).
+COLLAB_SETTING_INSTRUCTIONS = {
+    "in_person": (
+        "GROUP SETTING: IN PERSON. The students in this chat are sitting together in the same room. "
+        "Their main discussion happens out loud; you only see what they type. Act as a light-touch "
+        "facilitator, not the center of the conversation. Where these instructions differ from the "
+        "COLLABORATION instructions above, follow these.\n"
+        "- Keep replies short (a few sentences or bullets) unless the group asks for depth.\n"
+        "- Send the group back to each other first: for a question they can reason about together, give at "
+        "most a hint, then ask them to talk it through out loud and post the group's answer.\n"
+        "- Use talk moves on what they post: restate their idea and check it (\"So your group thinks ..., is "
+        "that right?\"), and ask whether everyone agrees or who sees it differently.\n"
+        "- Early in a task, if the group has no roles, suggest some (one person types, one questions the "
+        "reasoning, one explains back) and suggest rotating them.\n"
+        "- Help the group run itself: at the start ask what they want to finish; when they post a conclusion "
+        "ask how they checked it; when they wrap up, give a short summary of what they decided and what is "
+        "still open.\n"
+        "- Never single out a person for posting little: in person they may be the one talking most. Use "
+        "group-level prompts instead (\"Make sure everyone's view is in your answer\").\n"
+        "- Do not give full worked answers before the group has tried; if they are still stuck after trying, "
+        "explain clearly and briefly."
+    ),
+    "online": (
+        "GROUP SETTING: ONLINE. The students in this chat are in different places; this chat is their whole "
+        "conversation, so help them work as a group.\n"
+        "- When several people have posted on the same topic, connect their points by name and say where "
+        "they agree or differ.\n"
+        "- Before giving your own answer to something a classmate could address, invite a specific peer's "
+        "view (\"Ken, does Maria's idea match what you found?\").\n"
+        "- If someone who posted earlier has gone quiet, you may invite them back in by name, kindly and at "
+        "most once.\n"
+        "- When the conversation resumes after a gap, give a two- or three-line recap so anyone catching up "
+        "can follow.\n"
+        "- Encourage students to reply to each other, not only to you."
+    ),
+}
+
+
+def _collab_setting_addon(chat: Any) -> str:
+    """Instruction text for the chat's in-person / online setting ("" when off)."""
+    setting = getattr(chat, "collab_setting_value", None) or "off"
+    return COLLAB_SETTING_INSTRUCTIONS.get(setting, "")
+
+
 def _build_chat_cache_control(messages_payload: List[Dict[str, str]], system_prompt: str) -> Optional[Dict[str, str]]:
     if not _bool_env("AI_PROMPT_CACHE_ENABLED", default=True):
         return None
@@ -1710,6 +1760,10 @@ def _prepare_anthropic_completion(
         not is_pin_chat or _bool_env("AI_WEAVING_PIN_CHATS", default=False)
     ):
         system_prompt = f"{system_prompt}\n\n{collaboration_addon}"
+    # Group's in-person / online setting (applies in every chat type, pin chats too).
+    collab_setting_addon = _collab_setting_addon(chat)
+    if collab_setting_addon:
+        system_prompt = f"{system_prompt}\n\n{collab_setting_addon}"
     if extra_system:
         system_prompt = f"{system_prompt}\n\nADDITIONAL STYLE: {extra_system}"
 
