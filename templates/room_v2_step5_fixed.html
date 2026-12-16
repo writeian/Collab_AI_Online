@@ -163,7 +163,7 @@
         <!-- Header -->
         <div class="flex items-start justify-between gap-3 mb-3 room-card__header">
           <div class="flex-1 min-w-0">
-            <a href="{{ url_for('room.room_crud.view_room', room_id=room.id) }}" class="block">
+            <a href="{{ url_for('room.room_crud.view_room', room_id=room.id) }}" class="block room-card__link">
               <h4 class="text-xl font-bold text-blue-600 hover:text-blue-800 transition-colors tracking-tight truncate">
                 {{ room.name }}
               </h4>
@@ -356,6 +356,35 @@
 <style>
 .room-card {
   padding: 1rem;
+  position: relative;
+  cursor: pointer;
+}
+
+/* Whole card is clickable ("stretched link"): the room name's link gets an
+   invisible layer covering the card. One real link per card, so screen readers
+   and keyboard users still get a single, named link. */
+.room-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+}
+.room-card__link:focus-visible {
+  outline: none;
+}
+.room-card__link:focus-visible::after {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+/* Controls inside the card (section toggles, Edit / Invite / Delete) and the
+   opened sections sit above that layer, so they keep doing their own thing. */
+.room-card button,
+.room-card a:not(.room-card__link),
+.room-card [role="region"] {
+  position: relative;
+  z-index: 1;
 }
 
 /* Mobile overflow prevention */
